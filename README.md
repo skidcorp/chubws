@@ -44,7 +44,7 @@ PikaNetwork has no public mod API, so chubws reads what the server sends to ever
 - A teammate's health is only known while the server sends it, otherwise the HUD shows `?`.
 - Ender Chest amounts are from the last time you opened the chest.
 - Whether the shop accepts a middle click as a purchase is not confirmed. If clicks stop buying, turn off **Use Middle Click in Shop**.
-- Bed colors are worked out from the players and dyed blocks near each bed. A bed that can't be told apart keeps the vanilla look.
+- Bed colors are worked out from the shopkeepers, wool and players near each bed. A bed that can't be told apart keeps the vanilla look.
 - Upgrades bought before you joined or rejoined a match are not known.
 
 ## Building

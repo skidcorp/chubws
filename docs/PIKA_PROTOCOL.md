@@ -98,6 +98,6 @@ From GUIDE, CONFIRMED as names: Forge (4 levels), Maniac Miner (2), Sharpened Sw
 ## What the server doesn't tell
 
 - **Build limit**: no source gives a value or a refusal message, so it is a setting. Private games let the owner choose it (NBT).
-- **Owner of a bed**: worked out from, in this order: whose players are near it in the first 10 seconds; the dyed blocks within 16 blocks that this base has more of than every other base; whose players are seen near it later; and the last bed goes to the last team. A bed that can't be told apart keeps the vanilla look.
+- **Owner of a bed**: worked out from, in this order: the base's shopkeepers, who wear leather armor in the team's color and have it in their bold name (reported by a player); whose players are near it in the first 10 seconds; at least 5 wool blocks of a color that this base has more of than every other base; other dyed blocks, compared the same way; whose players are seen near it later; and the last bed goes to the last team. A bed that can't be told apart keeps the vanilla look.
 - **Ender chest contents**: only sent while it is open, so the counts are from the last time you opened it.
 - **Upgrades bought before you joined** a running match.

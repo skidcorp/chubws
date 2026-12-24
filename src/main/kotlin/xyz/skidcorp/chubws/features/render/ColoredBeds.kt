@@ -19,8 +19,11 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.client.resources.model.IBakedModel
 import net.minecraft.client.resources.model.ModelRotation
 import net.minecraft.client.resources.model.SimpleBakedModel
+import net.minecraft.entity.EntityLivingBase
+import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.init.Blocks
 import net.minecraft.item.EnumDyeColor
+import net.minecraft.item.ItemArmor
 import net.minecraft.util.BlockPos
 import net.minecraft.util.EnumFacing
 import org.lwjgl.util.vector.Vector3f
@@ -31,10 +34,91 @@ import xyz.skidcorp.chubws.game.PikaGameState
 import xyz.skidcorp.chubws.game.TeamColor
 import java.util.concurrent.ConcurrentHashMap
 
+/** What was seen around each bed, as counts per team. */
+class BedEvidence<T> {
+    /** Shopkeepers, who wear their team's armor and have its color in their bold name. */
+    val keepers = HashMap<T, MutableMap<TeamColor, Int>>()
+    /** Players when the match started, and later on. */
+    val spawns = HashMap<T, MutableMap<TeamColor, Int>>()
+    val sightings = HashMap<T, MutableMap<TeamColor, Int>>()
+    val wool = HashMap<T, MutableMap<TeamColor, Int>>()
+    /** Clay, glass and carpet. */
+    val dyes = HashMap<T, MutableMap<TeamColor, Int>>()
+
+    fun clear() = listOf(keepers, spawns, sightings, wool, dyes).forEach { it.clear() }
+}
+
 /** Decides which team a bed belongs to. A team has one bed, and a bed one team. */
 object BedTeams {
+    const val ARMOR_WEIGHT = 3
+    private const val MIN_WOOL = 5
     private const val MIN_DYED_BLOCKS = 4
     private const val MIN_SIGHTINGS = 5
+
+    private val BOLD = Regex("§([0-9a-f])(?:§[0-9a-fk-or])*?§l", RegexOption.IGNORE_CASE)
+
+    // Chat, wool and plain dye colors, as armor can use any of them
+    private val ARMOR_COLORS = mapOf(
+        TeamColor.RED to intArrayOf(0xFF5555, 0xFF0000, 0x993333),
+        TeamColor.BLUE to intArrayOf(0x5555FF, 0x0000FF, 0x334CB2),
+        TeamColor.GREEN to intArrayOf(0x55FF55, 0x00FF00, 0x008000, 0x7FCC19, 0x667F33),
+        TeamColor.YELLOW to intArrayOf(0xFFFF55, 0xFFFF00, 0xE5E533),
+        TeamColor.AQUA to intArrayOf(0x55FFFF, 0x00FFFF, 0x6699D8, 0x4C7F99),
+        TeamColor.WHITE to intArrayOf(0xFFFFFF),
+        TeamColor.PINK to intArrayOf(0xFF55FF, 0xFF00FF, 0xF27FA5, 0xFF69B4),
+        TeamColor.GRAY to intArrayOf(0x555555, 0x808080, 0x4C4C4C, 0x999999)
+    )
+
+    fun ofArmor(rgb: Int): TeamColor = ARMOR_COLORS.minByOrNull { (_, colors) -> colors.minOf { distance(it, rgb) } }!!.key
+
+    fun ofBoldName(formatted: String): TeamColor? {
+        val code = BOLD.find(formatted)?.groupValues?.get(1)?.lowercase()?.single()
+        return TeamColor.entries.firstOrNull { it.code == code }
+    }
+
+    private fun distance(a: Int, b: Int): Int = intArrayOf(16, 8, 0).sumOf {
+        val difference = (a shr it and 0xFF) - (b shr it and 0xFF)
+        difference * difference
+    }
+
+    /** Best evidence first. [teams] are the teams in this match, empty if unknown. */
+    fun <T> resolve(beds: Set<T>, teams: Set<TeamColor>, evidence: BedEvidence<T>): Map<T, TeamColor> {
+        val result = HashMap<T, TeamColor>()
+
+        fun add(seen: Map<T, Map<TeamColor, Int>>, decide: (Map<TeamColor, Int>) -> TeamColor?) {
+            val claims = seen.filterKeys { it !in result }.mapValues { (_, counts) ->
+                decide(counts.filter { (team, count) ->
+                    count > 0 && team !in result.values && (teams.isEmpty() || team in teams)
+                })
+            }
+            val times = claims.values.groupingBy { it }.eachCount()
+            for ((bed, team) in claims) if (team != null && times[team] == 1) result[bed] = team
+        }
+
+        add(distinctive(evidence.keepers), ::majority)
+        add(evidence.spawns, ::majority)
+        add(distinctive(evidence.wool)) { counts -> majority(counts.filterValues { it >= MIN_WOOL }) }
+        add(distinctive(evidence.dyes), ::dominant)
+        add(evidence.sightings) { counts -> majority(counts.filterValues { it >= MIN_SIGHTINGS }) }
+
+        val lastBed = (beds - result.keys).singleOrNull()
+        val lastTeam = (teams - result.values.toSet()).singleOrNull()
+        if (beds.size == teams.size && lastBed != null && lastTeam != null) result[lastBed] = lastTeam
+        return result
+    }
+
+    /** Bases are built alike, so only what a base has more of than every other one tells its team. */
+    private fun <T> distinctive(seen: Map<T, Map<TeamColor, Int>>): Map<T, Map<TeamColor, Int>> =
+        seen.mapValues { (bed, counts) ->
+            counts.mapValues { (team, count) ->
+                count - (seen.maxOfOrNull { (other, theirs) -> if (other == bed) 0 else theirs[team] ?: 0 } ?: 0)
+            }
+        }
+
+    private fun majority(counts: Map<TeamColor, Int>): TeamColor? {
+        val best = counts.maxByOrNull { it.value } ?: return null
+        return best.key.takeIf { counts.values.count { it == best.value } == 1 }
+    }
 
     /** The team with at least twice as many dyed blocks as any other. */
     fun dominant(counts: Map<TeamColor, Int>): TeamColor? {
@@ -43,55 +127,11 @@ object BedTeams {
         val second = sorted.getOrNull(1)?.value ?: 0
         return first.key.takeIf { first.value >= MIN_DYED_BLOCKS && first.value >= second * 2 }
     }
-
-    /**
-     * Best evidence first: [spawns] are the players near each bed when the match started, [dyes] the dyed blocks of
-     * every base, [sightings] the players near it later on. [teams] are the teams in this match, empty if unknown.
-     */
-    fun <T> resolve(
-        beds: Set<T>,
-        teams: Set<TeamColor>,
-        spawns: Map<T, Map<TeamColor, Int>>,
-        dyes: Map<T, Map<TeamColor, Int>>,
-        sightings: Map<T, Map<TeamColor, Int>>
-    ): Map<T, TeamColor> {
-        val result = HashMap<T, TeamColor>()
-        fun open(counts: Map<TeamColor, Int>) =
-            counts.filterKeys { it !in result.values && (teams.isEmpty() || it in teams) }
-
-        fun add(claims: Map<T, TeamColor?>) {
-            val times = claims.values.groupingBy { it }.eachCount()
-            for ((bed, team) in claims) if (team != null && times[team] == 1) result[bed] = team
-        }
-
-        add(spawns.mapValues { (_, counts) -> majority(open(counts)) })
-
-        // Bases are built alike, so only what a base has more of than every other one tells its team
-        add(dyes.filterKeys { it !in result }.mapValues { (bed, counts) ->
-            dominant(open(counts).mapValues { (team, count) ->
-                count - (dyes.maxOfOrNull { (other, theirs) -> if (other == bed) 0 else theirs[team] ?: 0 } ?: 0)
-            })
-        })
-
-        add(sightings.filterKeys { it !in result }.mapValues { (_, counts) ->
-            majority(open(counts).filterValues { it >= MIN_SIGHTINGS })
-        })
-
-        val lastBed = (beds - result.keys).singleOrNull()
-        val lastTeam = (teams - result.values.toSet()).singleOrNull()
-        if (beds.size == teams.size && lastBed != null && lastTeam != null) result[lastBed] = lastTeam
-        return result
-    }
-
-    private fun majority(counts: Map<TeamColor, Int>): TeamColor? {
-        val best = counts.maxByOrNull { it.value } ?: return null
-        return best.key.takeIf { counts.values.count { it == best.value } == 1 }
-    }
 }
 
 /**
  * Colors beds by team. Nothing the server sends says whose bed is whose, so it is worked out from the
- * players and dyed blocks around each bed, see [BedTeams]. Beds we can't tell yet stay vanilla.
+ * shopkeepers, players and dyed blocks around each bed, see [BedTeams]. Beds we can't tell yet stay vanilla.
  */
 object ColoredBeds {
     private const val UPDATE_INTERVAL_TICKS = 20
@@ -127,9 +167,7 @@ object ColoredBeds {
 
     // Keyed by the head of the bed
     private val knownHeads = HashSet<BlockPos>()
-    private val spawns = HashMap<BlockPos, HashMap<TeamColor, Int>>()
-    private val sightings = HashMap<BlockPos, HashMap<TeamColor, Int>>()
-    private val dyes = HashMap<BlockPos, HashMap<TeamColor, Int>>()
+    private val evidence = BedEvidence<BlockPos>()
     private val lastScan = HashMap<BlockPos, Int>()
 
     private var world: WorldClient? = null
@@ -158,25 +196,22 @@ object ColoredBeds {
 
         val heads = seenBeds.mapNotNullTo(HashSet()) { headOf(world, it) }
         knownHeads.addAll(heads)
-        if (matchTicks <= SPAWN_TICKS) countPlayers(mc, heads, SPAWN_RADIUS, spawns)
-        else countPlayers(mc, heads, DEFEND_RADIUS, sightings)
+        if (matchTicks <= SPAWN_TICKS) countPlayers(mc, heads, SPAWN_RADIUS, evidence.spawns)
+        else countPlayers(mc, heads, DEFEND_RADIUS, evidence.sightings)
+        findShopkeepers(mc, heads)
 
         // One base at a time, as a scan reads thousands of blocks
         heads.minByOrNull { lastScan[it] ?: -1 }?.let { head ->
             lastScan[head] = matchTicks
-            val known = dyes.getOrPut(head) { HashMap() }
-            // Far away chunks read as air, so never lose what was seen before
-            for ((team, count) in countDyes(world, head)) known.merge(team, count, ::maxOf)
+            scanBlocks(world, head)
         }
-        apply(mc, world, BedTeams.resolve(knownHeads, PikaGameState.teams.keys, spawns, dyes, sightings))
+        apply(mc, world, BedTeams.resolve(knownHeads, PikaGameState.teams.keys, evidence))
     }
 
     private fun forgetTeams() {
         bedTeams = emptyMap()
         knownHeads.clear()
-        spawns.clear()
-        sightings.clear()
-        dyes.clear()
+        evidence.clear()
         lastScan.clear()
     }
 
@@ -190,7 +225,7 @@ object ColoredBeds {
         mc: Minecraft,
         heads: Set<BlockPos>,
         radius: Double,
-        counts: HashMap<BlockPos, HashMap<TeamColor, Int>>
+        counts: HashMap<BlockPos, MutableMap<TeamColor, Int>>
     ) {
         for (player in mc.theWorld.playerEntities) {
             val team = mc.netHandler?.getPlayerInfo(player.uniqueID)?.let(PikaGameDetector::teamOf) ?: continue
@@ -200,8 +235,39 @@ object ColoredBeds {
         }
     }
 
-    private fun countDyes(world: WorldClient, head: BlockPos): Map<TeamColor, Int> {
-        val counts = HashMap<TeamColor, Int>()
+    private fun findShopkeepers(mc: Minecraft, heads: Set<BlockPos>) {
+        val seen = HashMap<BlockPos, HashMap<TeamColor, Int>>()
+        for (entity in mc.theWorld.loadedEntityList) {
+            if (entity !is EntityLivingBase || !isNpc(mc, entity)) continue
+            val head = heads.minByOrNull { entity.getDistanceSq(it) } ?: return
+            if (entity.getDistanceSq(head) > SPAWN_RADIUS * SPAWN_RADIUS) continue
+
+            val counts = seen.getOrPut(head) { HashMap() }
+            armorTeam(entity)?.let { counts.merge(it, BedTeams.ARMOR_WEIGHT, Int::plus) }
+            BedTeams.ofBoldName(entity.displayName.formattedText)?.let { counts.merge(it, 1, Int::plus) }
+        }
+        for ((head, counts) in seen) keepHighest(evidence.keepers, head, counts)
+    }
+
+    /** Players wear their team's armor too, but visit other bases. Server-side NPCs have version 2 UUIDs or aren't in the tab list. */
+    private fun isNpc(mc: Minecraft, entity: EntityLivingBase): Boolean =
+        entity !is EntityPlayer || entity.uniqueID.version() == 2 || mc.netHandler?.getPlayerInfo(entity.uniqueID) == null
+
+    private fun armorTeam(entity: EntityLivingBase): TeamColor? = (1..4).firstNotNullOfOrNull { slot ->
+        val stack = entity.getEquipmentInSlot(slot)
+        val armor = stack?.item as? ItemArmor
+        if (armor != null && armor.armorMaterial == ItemArmor.ArmorMaterial.LEATHER && armor.hasColor(stack)) BedTeams.ofArmor(armor.getColor(stack)) else null
+    }
+
+    /** Far away chunks and entities are missing, so never lose what was seen before. */
+    private fun keepHighest(known: HashMap<BlockPos, MutableMap<TeamColor, Int>>, head: BlockPos, counts: Map<TeamColor, Int>) {
+        val best = known.getOrPut(head) { HashMap() }
+        for ((team, count) in counts) best.merge(team, count, ::maxOf)
+    }
+
+    private fun scanBlocks(world: WorldClient, head: BlockPos) {
+        val wool = HashMap<TeamColor, Int>()
+        val dyes = HashMap<TeamColor, Int>()
         for (pos in BlockPos.getAllInBoxMutable(head.add(-DYE_RADIUS, -DYE_HEIGHT, -DYE_RADIUS), head.add(DYE_RADIUS, DYE_HEIGHT, DYE_RADIUS))) {
             val state = world.getBlockState(pos)
             val dye = when (state.block) {
@@ -211,9 +277,10 @@ object ColoredBeds {
                 Blocks.carpet -> state.getValue(BlockCarpet.COLOR)
                 else -> continue
             }
-            DYES[dye]?.let { counts.merge(it, 1, Int::plus) }
+            DYES[dye]?.let { (if (state.block == Blocks.wool) wool else dyes).merge(it, 1, Int::plus) }
         }
-        return counts
+        keepHighest(evidence.wool, head, wool)
+        keepHighest(evidence.dyes, head, dyes)
     }
 
     private fun apply(mc: Minecraft, world: WorldClient, headTeams: Map<BlockPos, TeamColor>) {

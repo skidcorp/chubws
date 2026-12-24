@@ -2,6 +2,7 @@ package xyz.skidcorp.chubws
 
 import xyz.skidcorp.chubws.features.notifications.BlockAlerts
 import xyz.skidcorp.chubws.features.notifications.BlockAlerts.Alert
+import xyz.skidcorp.chubws.features.render.BedEvidence
 import xyz.skidcorp.chubws.features.render.BedTeams
 import xyz.skidcorp.chubws.features.shop.BedwarsShop
 import xyz.skidcorp.chubws.features.upgrades.BedwarsUpgradesService
@@ -35,34 +36,53 @@ class FeatureLogicTest {
         assertNull(BedTeams.dominant(mapOf(RED to 3)))
         assertNull(BedTeams.dominant(emptyMap()))
 
-        // Every base has the same white decoration, the white one has more of it
-        val dyes = mapOf(
-            "red" to mapOf(RED to 30, WHITE to 40),
-            "blue" to mapOf(BLUE to 30, WHITE to 40, RED to 10),
-            "white" to mapOf(WHITE to 70)
-        )
-        assertEquals(
-            mapOf("red" to RED, "blue" to BLUE, "white" to WHITE),
-            BedTeams.resolve(dyes.keys, emptySet(), emptyMap(), dyes, emptyMap())
-        )
+        // Every base has the same white wool, the white one has more of it
+        val wool = evidence { wool.putAll(mapOf(
+            "red" to mutableMapOf(RED to 30, WHITE to 40),
+            "blue" to mutableMapOf(BLUE to 5, WHITE to 40, RED to 10),
+            "white" to mutableMapOf(WHITE to 70),
+            "few" to mutableMapOf(PINK to 4)
+        )) }
+        assertEquals(mapOf("red" to RED, "blue" to BLUE, "white" to WHITE), BedTeams.resolve(wool.wool.keys, emptySet(), wool))
 
-        // Players at the start beat dyed blocks, later sightings only fill gaps, the last bed gets the last team
+        // The shopkeeper corrects wool, later sightings only fill gaps, the last bed gets the last team
+        val mixed = evidence {
+            keepers["a"] = mutableMapOf(GREEN to 4, YELLOW to 1)
+            keepers["b"] = mutableMapOf(YELLOW to 1)
+            wool["a"] = mutableMapOf(BLUE to 20)
+            wool["b"] = mutableMapOf(BLUE to 30, GRAY to 50)
+            sightings["c"] = mutableMapOf(PINK to 5, AQUA to 4)
+        }
         assertEquals(
             mapOf("a" to GREEN, "b" to BLUE, "c" to PINK, "d" to AQUA),
-            BedTeams.resolve(
-                setOf("a", "b", "c", "d"),
-                setOf(GREEN, BLUE, PINK, AQUA),
-                mapOf("a" to mapOf(GREEN to 5, BLUE to 1)),
-                mapOf("a" to mapOf(BLUE to 20), "b" to mapOf(BLUE to 30, GRAY to 50)),
-                mapOf("b" to mapOf(PINK to 9), "c" to mapOf(PINK to 5, AQUA to 4))
-            )
+            BedTeams.resolve(setOf("a", "b", "c", "d"), setOf(GREEN, BLUE, PINK, AQUA), mixed)
         )
 
         // Not enough to go on
-        assertEquals(
-            emptyMap(),
-            BedTeams.resolve(setOf("a", "b"), emptySet(), mapOf("a" to mapOf(RED to 1, BLUE to 1)), emptyMap(), mapOf("b" to mapOf(RED to 4)))
-        )
+        val unclear = evidence {
+            spawns["a"] = mutableMapOf(RED to 1, BLUE to 1)
+            sightings["b"] = mutableMapOf(RED to 4)
+        }
+        assertEquals(emptyMap(), BedTeams.resolve(setOf("a", "b"), emptySet(), unclear))
+    }
+
+    private fun evidence(fill: BedEvidence<String>.() -> Unit) = BedEvidence<String>().apply(fill)
+
+    @Test
+    fun shopkeeperColors() {
+        assertEquals(RED, BedTeams.ofBoldName("§c§lITEM SHOP"))
+        assertEquals(AQUA, BedTeams.ofBoldName("§r§b§lUpgrades§r"))
+        assertNull(BedTeams.ofBoldName("§cAlex"))
+        assertNull(BedTeams.ofBoldName("Villager"))
+
+        // The game's own wool and chat colors
+        assertEquals(RED, BedTeams.ofArmor(0x993333))
+        assertEquals(BLUE, BedTeams.ofArmor(0x5555FF))
+        assertEquals(GREEN, BedTeams.ofArmor(0x7FCC19))
+        assertEquals(AQUA, BedTeams.ofArmor(0x4C7F99))
+        assertEquals(PINK, BedTeams.ofArmor(0xF27FA5))
+        assertEquals(WHITE, BedTeams.ofArmor(0xF0F0F0))
+        assertEquals(GRAY, BedTeams.ofArmor(0x4C4C4C))
     }
 
     @Test
