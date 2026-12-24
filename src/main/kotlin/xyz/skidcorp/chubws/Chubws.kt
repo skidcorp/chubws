@@ -30,6 +30,7 @@ class Chubws : ModInitializer {
         PikaGameDetector.register()
 
         ColoredBeds.register()
+        BedLabels.register()
 
         ItemTracker.register()
 

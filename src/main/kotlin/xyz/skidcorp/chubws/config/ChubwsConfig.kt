@@ -187,6 +187,14 @@ object ChubwsConfig : Config(
     )
     var coloredBeds = true
 
+    @Switch(
+        title = "Bed Labels",
+        description = "Show the team's name in its color above each bed.",
+        category = CATEGORY_RESTYLERS,
+        subcategory = SUBCATEGORY_COLORED_BEDS
+    )
+    var bedLabels = true
+
     private const val SUBCATEGORY_HEARTS = "Hardcore Hearts"
 
     @Switch(

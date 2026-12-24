@@ -33,6 +33,7 @@ Run `/chubws` in game, or open chubws from OneConfig or Mod Menu. The HUDs are a
 | Mining Fatigue notification | Notifies you when you get Mining Fatigue | Potion Effects |
 | Height overlay | Darkens blocks at the build limit | Restylers |
 | Colored beds | Beds in their team's color | Restylers |
+| Bed labels | The team's name floating above its bed | Restylers |
 | Hardcore hearts | Hardcore hearts once your bed is gone | Restylers |
 | Hide armor | Hides leather armor | Restylers |
 

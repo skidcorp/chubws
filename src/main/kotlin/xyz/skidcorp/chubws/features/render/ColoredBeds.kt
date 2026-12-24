@@ -26,6 +26,7 @@ import net.minecraft.item.EnumDyeColor
 import net.minecraft.item.ItemArmor
 import net.minecraft.util.BlockPos
 import net.minecraft.util.EnumFacing
+import net.minecraft.util.Vec3
 import org.lwjgl.util.vector.Vector3f
 import xyz.skidcorp.chubws.config.ChubwsConfig
 import xyz.skidcorp.chubws.detector.PikaGameDetector
@@ -165,6 +166,10 @@ object ColoredBeds {
     @Volatile
     private var bedTeams: Map<BlockPos, TeamColor> = emptyMap()
 
+    /** The middle of each bed we know the team of. */
+    var bedCenters: Map<Vec3, TeamColor> = emptyMap()
+        private set
+
     // Keyed by the head of the bed
     private val knownHeads = HashSet<BlockPos>()
     private val evidence = BedEvidence<BlockPos>()
@@ -185,7 +190,7 @@ object ColoredBeds {
             forgetTeams()
         }
         val world = mc.theWorld ?: return
-        if (!ChubwsConfig.coloredBeds || !PikaGameState.inGame) return
+        if (!(ChubwsConfig.coloredBeds || ChubwsConfig.bedLabels) || !PikaGameState.inGame) return
 
         if (matchId != PikaGameState.matchId) {
             matchId = PikaGameState.matchId
@@ -210,6 +215,7 @@ object ColoredBeds {
 
     private fun forgetTeams() {
         bedTeams = emptyMap()
+        bedCenters = emptyMap()
         knownHeads.clear()
         evidence.clear()
         lastScan.clear()
@@ -285,12 +291,16 @@ object ColoredBeds {
 
     private fun apply(mc: Minecraft, world: WorldClient, headTeams: Map<BlockPos, TeamColor>) {
         val teams = HashMap<BlockPos, TeamColor>()
+        val centers = HashMap<Vec3, TeamColor>()
         for ((head, team) in headTeams) {
             val state = world.getBlockState(head)
             if (state.block != Blocks.bed) continue
             teams[head] = team
-            teams[head.offset(state.getValue(BlockDirectional.FACING).opposite)] = team
+            val foot = head.offset(state.getValue(BlockDirectional.FACING).opposite)
+            teams[foot] = team
+            centers[Vec3((head.x + foot.x + 1) / 2.0, head.y.toDouble(), (head.z + foot.z + 1) / 2.0)] = team
         }
+        bedCenters = centers
         val previous = bedTeams
         if (teams == previous) return
         bedTeams = teams
@@ -315,12 +325,12 @@ object ColoredBeds {
 
     @JvmStatic
     fun getBedModel(state: IBlockState?, pos: BlockPos?, model: IBakedModel): IBakedModel? {
-        if (!ChubwsConfig.coloredBeds) return null
         if (pos == null || state == null) return null
         if (state.block != Blocks.bed) return null
         val models = states[state] ?: return null
         val key = BlockPos(pos)
         seenBeds.add(key)
+        if (!ChubwsConfig.coloredBeds) return null
         val team = bedTeams[key] ?: return null
         models[team.ordinal]?.let { return it }
         val quads = ArrayList<BakedQuad>()
