@@ -35,12 +35,33 @@ class FeatureLogicTest {
         assertNull(BedTeams.dominant(mapOf(RED to 3)))
         assertNull(BedTeams.dominant(emptyMap()))
 
+        // Every base has the same white decoration, the white one has more of it
+        val dyes = mapOf(
+            "red" to mapOf(RED to 30, WHITE to 40),
+            "blue" to mapOf(BLUE to 30, WHITE to 40, RED to 10),
+            "white" to mapOf(WHITE to 70)
+        )
         assertEquals(
-            mapOf("a" to RED, "b" to BLUE),
+            mapOf("red" to RED, "blue" to BLUE, "white" to WHITE),
+            BedTeams.resolve(dyes.keys, emptySet(), emptyMap(), dyes, emptyMap())
+        )
+
+        // Players at the start beat dyed blocks, later sightings only fill gaps, the last bed gets the last team
+        assertEquals(
+            mapOf("a" to GREEN, "b" to BLUE, "c" to PINK, "d" to AQUA),
             BedTeams.resolve(
-                mapOf("a" to mapOf(RED to 3, BLUE to 1), "tie" to mapOf(PINK to 1, GRAY to 1)),
-                mapOf("a" to WHITE, "b" to BLUE, "c" to RED, "d" to AQUA, "e" to AQUA)
+                setOf("a", "b", "c", "d"),
+                setOf(GREEN, BLUE, PINK, AQUA),
+                mapOf("a" to mapOf(GREEN to 5, BLUE to 1)),
+                mapOf("a" to mapOf(BLUE to 20), "b" to mapOf(BLUE to 30, GRAY to 50)),
+                mapOf("b" to mapOf(PINK to 9), "c" to mapOf(PINK to 5, AQUA to 4))
             )
+        )
+
+        // Not enough to go on
+        assertEquals(
+            emptyMap(),
+            BedTeams.resolve(setOf("a", "b"), emptySet(), mapOf("a" to mapOf(RED to 1, BLUE to 1)), emptyMap(), mapOf("b" to mapOf(RED to 4)))
         )
     }
 

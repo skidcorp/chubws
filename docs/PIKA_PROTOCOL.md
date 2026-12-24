@@ -71,7 +71,7 @@ A number without a bed marker says nothing about the bed. The bed is then taken 
 | `Goodluck with your BedWars Game` when the match starts | CONFIRMED | KRO |
 | `BedWars ▸ The game will start in 60 seconds.` (countdown, ignored) | CONFIRMED | KRO |
 | `BedWars ▸ <player> has joined! (3/8)` and `has quit!` | CONFIRMED | KRO |
-| `Red Team's Bed has been destroyed by <player>` | CONFIRMED | KRO |
+| `Red Team's Bed <text> <player>`; the text depends on the breaker's cosmetics, e.g. `has been destroyed by`, `experienced nuclear decay from` | CONFIRMED | KRO, real game logs |
 | `Your Bed has been destroyed`, in case your own bed has its own message | UNVERIFIED | |
 | `<victim> ... FINAL KILL`, optionally `[x2]`; the text in between depends on the killer's cosmetics | CONFIRMED | KRO |
 | Other deaths: `<victim> was killed by`, `has been killed by`, `slipped into the void for` and similar | UNVERIFIED without `FINAL KILL` | |
@@ -98,6 +98,6 @@ From GUIDE, CONFIRMED as names: Forge (4 levels), Maniac Miner (2), Sharpened Sw
 ## What the server doesn't tell
 
 - **Build limit**: no source gives a value or a refusal message, so it is a setting. Private games let the owner choose it (NBT).
-- **Owner of a bed**: chubws gives a bed to the team whose players are near it in the first 10 seconds, or else to the team color that clearly dominates the wool, clay and glass around it. A bed that can't be told apart keeps the vanilla look.
+- **Owner of a bed**: worked out from, in this order: whose players are near it in the first 10 seconds; the dyed blocks within 16 blocks that this base has more of than every other base; whose players are seen near it later; and the last bed goes to the last team. A bed that can't be told apart keeps the vanilla look.
 - **Ender chest contents**: only sent while it is open, so the counts are from the last time you opened it.
 - **Upgrades bought before you joined** a running match.

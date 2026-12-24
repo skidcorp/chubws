@@ -47,7 +47,8 @@ object PikaParser {
     private val MATCH_START = Regex("^\\W*good ?luck with your BedWars game\\W*$", RegexOption.IGNORE_CASE)
     private val MATCH_END = Regex("\\bwon the game\\b|\\bgame has ended\\b", RegexOption.IGNORE_CASE)
     private val QUEUE = Regex("^BedWars \\W* ?.*\\bhas (?:joined|quit)! ?\\(\\d+/(\\d+)\\)$", RegexOption.IGNORE_CASE)
-    private val BED_DESTROYED = Regex("^\\W*(\\w+)(?: Team['’]?s?)? Bed has been destroyed\\b", RegexOption.IGNORE_CASE)
+    // The rest of the line depends on the breaker's cosmetics, e.g. "Pink Team's Bed experienced nuclear decay from ..."
+    private val BED_DESTROYED = Regex("^\\W*(?:(\\w+) Team['’]s Bed \\w|(Your) Bed has been destroyed\\b)", RegexOption.IGNORE_CASE)
     private val PURCHASE = Regex("^Team Upgrade\\W+$NAME purchased (.+?)[.!]*$", RegexOption.IGNORE_CASE)
     private val TRAP = Regex("^(?:Team Upgrade\\W+)?(?:Your )?(.+?)(?: trap)? (?:has been|was) (?:triggered|set off|activated)\\b", RegexOption.IGNORE_CASE)
     private val PLAYER_CHAT = Regex("^[^:»]*$NAME\\s*[:»]\\s")
@@ -125,7 +126,7 @@ object PikaParser {
         QUEUE.find(message)?.let { return PikaMessage.QueueSize(it.groupValues[1].toInt()) }
         PURCHASE.find(message)?.let { return PikaMessage.UpgradePurchased(it.groupValues[1]) }
         BED_DESTROYED.find(message)?.let {
-            val owner = it.groupValues[1]
+            val owner = it.groupValues[1].ifEmpty { it.groupValues[2] }
             val team = TeamColor.byName(owner)
             if (team != null || owner.equals("Your", ignoreCase = true)) return PikaMessage.BedDestroyed(team)
         }
