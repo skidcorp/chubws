@@ -127,7 +127,7 @@ object ChubwsConfig : Config(
     private const val SUBCATEGORY_LOCATION_HUDS = "Location HUDs"
 
     @Info(
-        title = "Height Limit, Map Name and Game Mode HUDs can be added by clicking Edit HUD in the top left corner",
+        title = "Bed Status, Height Limit, Map Name and Game Mode HUDs can be added by clicking Edit HUD in the top left corner",
         category = CATEGORY_LOCATION,
         subcategory = SUBCATEGORY_LOCATION_HUDS
     )

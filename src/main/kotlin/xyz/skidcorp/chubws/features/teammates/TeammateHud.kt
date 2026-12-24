@@ -18,6 +18,7 @@ import xyz.skidcorp.chubws.features.hud.BedwarsTextHud
 import xyz.skidcorp.chubws.features.teammates.Teammates.Teammate
 import xyz.skidcorp.chubws.game.PikaGameState
 import xyz.skidcorp.chubws.utils.Constants
+import xyz.skidcorp.chubws.utils.argbOf
 import xyz.skidcorp.chubws.utils.removeFormatting
 import kotlin.math.ceil
 
@@ -32,16 +33,6 @@ class TeammateHud
         private const val SUBCATEGORY_GENERAL = "General"
 
         private val UNKNOWN_COLOR = 0xFFAAAAAA.toInt()
-
-        /** The game's own formula for § colors. Its font renderer doesn't exist yet when HUDs are registered. */
-        private fun argbOf(code: Char): Int {
-            val index = code.digitToInt(16)
-            val bright = (index shr 3 and 1) * 85
-            val red = (index shr 2 and 1) * 170 + bright + if (index == 6) 85 else 0
-            val green = (index shr 1 and 1) * 170 + bright
-            val blue = (index and 1) * 170 + bright
-            return (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
-        }
 
         private val EXAMPLE = listOf(
             Teammate("§cYou", 20f, 20f),

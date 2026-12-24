@@ -11,6 +11,9 @@ enum class TeamColor(val code: Char, val texture: String) {
     PINK('d', "pink"),
     GRAY('8', "gray");
 
+    /** "Red" */
+    val displayName: String = name.lowercase().replaceFirstChar { it.uppercase() }
+
     companion object {
         fun byName(name: String): TeamColor? = entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
     }

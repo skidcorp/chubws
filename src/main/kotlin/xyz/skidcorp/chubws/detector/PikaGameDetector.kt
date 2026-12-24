@@ -26,6 +26,7 @@ object PikaGameDetector {
     private var queueSize: Int? = null
     private var sidebarMode: String? = null
     private val destroyedBeds = HashSet<TeamColor>()
+    private val eliminated = HashSet<TeamColor>()
 
     /** Beds are only known to be alive if we were here when the match started. */
     private var sawStart = false
@@ -58,6 +59,7 @@ object PikaGameDetector {
         PikaGameState.teams = emptyMap()
         PikaGameState.ownTeam = null
         destroyedBeds.clear()
+        eliminated.clear()
         sawStart = false
 
         val address = if (world == null || mc.isSingleplayer) null else mc.currentServerData?.serverIP
@@ -83,13 +85,14 @@ object PikaGameDetector {
             .filter { it.playerName != null && !it.playerName.startsWith("#") }
             .map { ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(it.playerName), it.playerName) }
         val sidebar = PikaParser.parseSidebar(objective.displayName, lines)
-        val phase = sidebar.phase ?: return
-
         val previous = PikaGameState.phase
+        // The start message already told us, even if the sidebar has no team lines or is still the waiting room's
+        val phase = if (previous == MatchPhase.PLAYING && (sidebar.phase == null || sidebar.phase == MatchPhase.WAITING)) previous
+            else sidebar.phase ?: return
+
         when (phase) {
             MatchPhase.NONE, MatchPhase.LOBBY -> forgetQueue()
-            // The start message can arrive before the waiting sidebar is replaced
-            MatchPhase.WAITING -> if (previous == MatchPhase.PLAYING || previous == MatchPhase.ENDED) return
+            MatchPhase.WAITING -> if (previous == MatchPhase.ENDED) return
             MatchPhase.PLAYING -> if (previous == MatchPhase.ENDED) return else startMatch(sawStart = previous == MatchPhase.WAITING)
             MatchPhase.ENDED -> return
         }
@@ -102,22 +105,31 @@ object PikaGameDetector {
         PikaGameState.phase = phase
         sidebar.mapName?.let { PikaGameState.mapName = it }
         sidebar.mode?.let { sidebarMode = it }
+        // Teams missing from the sidebar are still in the tab list, or were there earlier
+        val teams: Set<TeamColor> = if (phase != MatchPhase.PLAYING) emptySet()
+            else sidebar.teams.keys + PikaGameState.teams.keys + tabTeams(mc)
         PikaGameState.mode = sidebarMode ?: PikaGameState.mode
             // Wait for a stable count, as the lines arrive one by one
-            ?: if (sidebar.teams.size == PikaGameState.teams.size) PikaParser.modeOf(queueSize, sidebar.teams.size) else null
+            ?: if (teams.size == PikaGameState.teams.size) PikaParser.modeOf(queueSize, teams.size) else null
 
         if (phase != MatchPhase.PLAYING) return
         mc.netHandler?.getPlayerInfo(mc.thePlayer.uniqueID)?.let(::teamOf)?.let { PikaGameState.ownTeam = it }
-        PikaGameState.teams = sidebar.teams.mapValues { (team, line) ->
-            val alive = if (team in destroyedBeds) false else line.bedAlive ?: if (sawStart) true else null
-            TeamStatus(alive, line.playersLeft)
+        PikaGameState.teams = teams.associateWith { team ->
+            val line = sidebar.teams[team]
+            val alive = if (team in destroyedBeds || team in eliminated) false else line?.bedAlive ?: if (sawStart) true else null
+            TeamStatus(alive, if (team in eliminated) 0 else line?.playersLeft)
         }
     }
+
+    /** Only by scoreboard team: a name's color can also be a rank, which would add a team that isn't playing. */
+    private fun tabTeams(mc: Minecraft): List<TeamColor> =
+        mc.netHandler?.playerInfoMap.orEmpty().mapNotNull { PikaParser.teamOf(it.playerTeam?.registeredName, "", "") }
 
     private fun startMatch(sawStart: Boolean) {
         if (PikaGameState.phase == MatchPhase.PLAYING) return
         this.sawStart = sawStart
         destroyedBeds.clear()
+        eliminated.clear()
         PikaGameState.teams = emptyMap()
         PikaGameState.ownTeam = null
         PikaGameState.phase = MatchPhase.PLAYING
@@ -135,6 +147,10 @@ object PikaGameDetector {
             is PikaMessage.BedDestroyed -> (message.team ?: PikaGameState.ownTeam)?.let { team ->
                 destroyedBeds.add(team)
                 PikaGameState.teams += team to TeamStatus(false, PikaGameState.teams[team]?.playersLeft)
+            }
+            is PikaMessage.TeamEliminated -> {
+                eliminated.add(message.team)
+                PikaGameState.teams += message.team to TeamStatus(false, 0)
             }
             else -> {}
         }

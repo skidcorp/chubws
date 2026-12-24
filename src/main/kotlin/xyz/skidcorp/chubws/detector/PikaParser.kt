@@ -22,6 +22,7 @@ sealed interface PikaMessage {
 
     /** [team] is null when the message only says "your bed". */
     data class BedDestroyed(val team: TeamColor?) : PikaMessage
+    data class TeamEliminated(val team: TeamColor) : PikaMessage
     data class PlayerDied(val name: String) : PikaMessage
     data class UpgradePurchased(val item: String) : PikaMessage
     data class TrapTriggered(val trap: String) : PikaMessage
@@ -49,6 +50,7 @@ object PikaParser {
     private val QUEUE = Regex("^BedWars \\W* ?.*\\bhas (?:joined|quit)! ?\\(\\d+/(\\d+)\\)$", RegexOption.IGNORE_CASE)
     // The rest of the line depends on the breaker's cosmetics, e.g. "Pink Team's Bed experienced nuclear decay from ..."
     private val BED_DESTROYED = Regex("^\\W*(?:(\\w+) Team['’]s Bed \\w|(Your) Bed has been destroyed\\b)", RegexOption.IGNORE_CASE)
+    private val ELIMINATED = Regex("^\\W*Team (\\w+) has been eliminated\\b", RegexOption.IGNORE_CASE)
     private val PURCHASE = Regex("^Team Upgrade\\W+$NAME purchased (.+?)[.!]*$", RegexOption.IGNORE_CASE)
     private val TRAP = Regex("^(?:Team Upgrade\\W+)?(?:Your )?(.+?)(?: trap)? (?:has been|was) (?:triggered|set off|activated)\\b", RegexOption.IGNORE_CASE)
     private val PLAYER_CHAT = Regex("^[^:»]*$NAME\\s*[:»]\\s")
@@ -129,6 +131,10 @@ object PikaParser {
             val owner = it.groupValues[1].ifEmpty { it.groupValues[2] }
             val team = TeamColor.byName(owner)
             if (team != null || owner.equals("Your", ignoreCase = true)) return PikaMessage.BedDestroyed(team)
+        }
+
+        ELIMINATED.find(message)?.let { match ->
+            TeamColor.byName(match.groupValues[1])?.let { return PikaMessage.TeamEliminated(it) }
         }
 
         if (PLAYER_CHAT.containsMatchIn(message)) return null

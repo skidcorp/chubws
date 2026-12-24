@@ -72,6 +72,7 @@ A number without a bed marker says nothing about the bed. The bed is then taken 
 | `BedWars ▸ The game will start in 60 seconds.` (countdown, ignored) | CONFIRMED | KRO |
 | `BedWars ▸ <player> has joined! (3/8)` and `has quit!` | CONFIRMED | KRO |
 | `Red Team's Bed <text> <player>`; the text depends on the breaker's cosmetics, e.g. `has been destroyed by`, `experienced nuclear decay from` | CONFIRMED | KRO, real game logs |
+| `⚠ Team Gray has been eliminated from the game!` | CONFIRMED | real game logs |
 | `Your Bed has been destroyed`, in case your own bed has its own message | UNVERIFIED | |
 | `<victim> ... FINAL KILL`, optionally `[x2]`; the text in between depends on the killer's cosmetics | CONFIRMED | KRO |
 | Other deaths: `<victim> was killed by`, `has been killed by`, `slipped into the void for` and similar | UNVERIFIED without `FINAL KILL` | |

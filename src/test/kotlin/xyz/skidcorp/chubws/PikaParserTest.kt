@@ -66,6 +66,7 @@ class PikaParserTest {
             "BedWars ✙ §6[MVP]§r SomePlayer has joined! (2/8)" to QueueSize(8),
             "BedWars ? CoolDude99 has quit! (3/16)" to QueueSize(16),
             "Red Team's Bed has been destroyed by AcquaPanna" to BedDestroyed(TeamColor.RED),
+            "⚠ Team Gray has been eliminated from the game!" to TeamEliminated(TeamColor.GRAY),
             "Pink Team's Bed experienced nuclear decay from SomePlayer" to BedDestroyed(TeamColor.PINK),
             "Gray Team's Bed shattered like ice after the touch of SomePlayer" to BedDestroyed(TeamColor.GRAY),
             "Team Upgrade ? AcquaPanna purchased Sharpened Swords I." to UpgradePurchased("Sharpened Swords I"),

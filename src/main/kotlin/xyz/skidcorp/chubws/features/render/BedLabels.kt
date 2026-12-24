@@ -39,7 +39,7 @@ object BedLabels {
     /** [offset] is where the bed is from the camera's feet. */
     private fun draw(mc: Minecraft, offset: Vec3, team: TeamColor) {
         val font = mc.fontRendererObj
-        val text = "§${team.code}§l" + team.name.lowercase().replaceFirstChar { it.uppercase() }
+        val text = "§${team.code}§l" + team.displayName
         val halfWidth = font.getStringWidth(text) / 2
         val scale = SCALE * maxOf(1.0, offset.lengthVector() / FULL_SIZE_DISTANCE)
 

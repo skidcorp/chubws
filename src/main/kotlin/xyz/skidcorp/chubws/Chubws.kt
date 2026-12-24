@@ -26,6 +26,7 @@ class Chubws : ModInitializer {
         MapNameHud.register()
         GameModeHud.register()
         TeammateHud.register()
+        BedStatusHud.register()
 
         PikaGameDetector.register()
 
