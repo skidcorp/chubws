@@ -3,7 +3,6 @@ package xyz.skidcorp.chubws.features.teammates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import net.minecraft.client.Minecraft
 import org.polyfrost.compose.composables.PolyBox
 import org.polyfrost.compose.composables.PolyColumn
 import org.polyfrost.compose.composables.PolyMcText
@@ -33,6 +32,16 @@ class TeammateHud
         private const val SUBCATEGORY_GENERAL = "General"
 
         private val UNKNOWN_COLOR = 0xFFAAAAAA.toInt()
+
+        /** The game's own formula for § colors. Its font renderer doesn't exist yet when HUDs are registered. */
+        private fun argbOf(code: Char): Int {
+            val index = code.digitToInt(16)
+            val bright = (index shr 3 and 1) * 85
+            val red = (index shr 2 and 1) * 170 + bright + if (index == 6) 85 else 0
+            val green = (index shr 1 and 1) * 170 + bright
+            val blue = (index and 1) * 170 + bright
+            return (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
+        }
 
         private val EXAMPLE = listOf(
             Teammate("§cYou", 20f, 20f),
@@ -86,8 +95,7 @@ class TeammateHud
             }
         }
         // OneConfig's text renderer ignores § color codes, so the color is passed separately
-        val rgb = Minecraft.getMinecraft().fontRendererObj.getColorCode(teammate.displayName[1])
-        return Line(teammate.displayName.removeFormatting(), rgb or 0xFF000000.toInt(), status, statusColor)
+        return Line(teammate.displayName.removeFormatting(), argbOf(teammate.displayName[1]), status, statusColor)
     }
 
     init {

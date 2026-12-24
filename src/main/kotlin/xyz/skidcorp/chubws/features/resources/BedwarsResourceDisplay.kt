@@ -32,8 +32,6 @@ class BedwarsResourceDisplay
             HudManager.register(BedwarsResourceDisplay(), Constants.MOD_ID, Constants.MOD_ICON)
         }
 
-        private val ITEMS = listOf(Items.iron_ingot, Items.gold_ingot, Items.diamond, Items.emerald)
-
         private const val SUBCATEGORY_GENERAL = "General"
         private const val SUBCATEGORY_FORMATTING = "Formatting"
 
@@ -232,7 +230,7 @@ class BedwarsResourceDisplay
             && (!PikaGameState.inBedwars || (!showInLobby && PikaGameState.inLobby))
         ) return emptyList()
 
-        return ITEMS.mapNotNull { item ->
+        return ItemTracker.RESOURCES.mapNotNull { item ->
             val (inventoryAmount, enderChestAmount) = amounts(item)
 
             if (!showItem(item, inventoryAmount, enderChestAmount)) null

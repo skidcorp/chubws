@@ -16,7 +16,7 @@ import xyz.skidcorp.chubws.game.PikaGameState
 /** Counts resources. The server never sends the ender chest unless it's open, so its counts are from the last time it was. */
 object ItemTracker {
     // Lazy: the item registry is not filled yet when the mod initializes
-    private val RESOURCES: List<Item> by lazy { listOf(Items.iron_ingot, Items.gold_ingot, Items.diamond, Items.emerald) }
+    val RESOURCES: List<Item> by lazy { listOf(Items.iron_ingot, Items.gold_ingot, Items.diamond, Items.emerald) }
 
     private var lastMatchId: Int? = null
     private var enderChestTargeted = false

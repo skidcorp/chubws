@@ -23,11 +23,7 @@ object BedwarsInfo {
     fun blocksUntilHeightLimit(): Int? {
         val maxBuild = maxBuildY() ?: return null
 
-        val mc =
-            Minecraft.getMinecraft()
-
-        val feetY =
-            floor(mc.thePlayer?.posY ?: return null).toInt()
+        val feetY = floor(Minecraft.getMinecraft()?.thePlayer?.posY ?: return null).toInt()
 
         return (maxBuild - feetY).coerceAtLeast(0)
     }
