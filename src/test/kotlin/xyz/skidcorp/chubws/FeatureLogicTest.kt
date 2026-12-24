@@ -37,13 +37,13 @@ class FeatureLogicTest {
         assertNull(BedTeams.dominant(emptyMap()))
 
         // Every base has the same white wool, the white one has more of it
-        val wool = evidence { wool.putAll(mapOf(
+        val bases = evidence { wool.putAll(mapOf(
             "red" to mutableMapOf(RED to 30, WHITE to 40),
             "blue" to mutableMapOf(BLUE to 5, WHITE to 40, RED to 10),
             "white" to mutableMapOf(WHITE to 70),
             "few" to mutableMapOf(PINK to 4)
         )) }
-        assertEquals(mapOf("red" to RED, "blue" to BLUE, "white" to WHITE), BedTeams.resolve(wool.wool.keys, emptySet(), wool))
+        assertEquals(mapOf("red" to RED, "blue" to BLUE, "white" to WHITE), BedTeams.resolve(bases.wool.keys, emptySet(), bases))
 
         // The shopkeeper corrects wool, later sightings only fill gaps, the last bed gets the last team
         val mixed = evidence {
