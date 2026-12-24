@@ -1,99 +1,74 @@
-<a href="https://modrinth.com/mod/hybedwars" target="_blank" rel="nofollow">
-  <img alt="modrinth" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/modrinth_vector.svg">
-</a>
+# chubws
 
-<a href="https://discord.com/invite/FfzrbycDws" target="_blank" rel="nofollow">
-  <img alt="discord" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/social/discord-singular_vector.svg">
-</a>
+BedWars quality-of-life mod for **PikaNetwork**, Minecraft 1.8.9 (Ornithe). Its features stay off on every other server.
 
-<a href="https://www.youtube.com/@TomekoYT" target="_blank" rel="nofollow">
-  <img alt="youtube" height="56" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/social/youtube-singular_vector.svg">
-</a>
+chubws is a fork of [HyBedWars](https://github.com/TomekoYT/HyBedWars) by Tomeko, rebuilt for PikaNetwork.
 
-# HyBedWars
+## Installation
 
-Minecraft mod for Hypixel adding BedWars QoL features like resource display, height limit and more!
+You need:
+
+- Minecraft 1.8.9 with [Ornithe](https://ornithemc.net) (Fabric Loader 0.20.1 or newer), or a 1.8.9 Ornithe instance in [OneClient](https://github.com/Polyfrost/OneClient)
+- Java 25 or newer to run the game
+- [Ornithe Standard Libraries (OSL)](https://modrinth.com/mod/osl) 0.22.2 or newer
+- [OneConfig](https://modrinth.com/mod/oneconfig) 1.9.0 or newer, with the dependencies listed on its page
+
+Download `chubws-<version>-1.8.9_ornithe.jar` from this repository's Releases page and put it in the instance's `mods` folder together with OSL and OneConfig.
+
+## Configuration
+
+Run `/chubws` in game, or open chubws from OneConfig or Mod Menu. The HUDs are added, moved and configured through **Edit HUD** in the top left corner of the OneConfig screen.
 
 ## Features
 
-### Resources
+| Feature | What it does | Where to configure it |
+| --- | --- | --- |
+| Middle-click shop | Buys what you click without picking it up onto the cursor; never buys on its own | Resources |
+| Resource display | Iron, gold, diamonds and emeralds in your inventory and Ender Chest | HUD |
+| Upgrades & traps | Team upgrades and traps bought this game | HUD |
+| Teammate HUD | Teammates' health and who is dead; `?` when the health is unknown | HUD |
+| Teammate death sound | Plays the sound you choose when a teammate dies | Teammates |
+| Block notifier | Plays the sound you choose when your blocks run low, and again when the last one is gone | Location |
+| Height limit, map and mode | One text HUD each | HUD |
+| Mining Fatigue notification | Notifies you when you get Mining Fatigue | Potion Effects |
+| Height overlay | Darkens blocks at the build limit | Restylers |
+| Colored beds | Beds in their team's color | Restylers |
+| Hardcore hearts | Hardcore hearts once your bed is gone | Restylers |
+| Hide armor | Hides leather armor | Restylers |
 
-#### Shop
+## Known limitations
 
-- Use Middle Click in Shop
+PikaNetwork has no public mod API, so chubws reads what the server sends to every client. What is detected, how, and what could not be confirmed is in [docs/PIKA_PROTOCOL.md](docs/PIKA_PROTOCOL.md).
 
-#### Resource Display
+- The server doesn't publish the build limit. Set **Build Limit Y** under Restylers to use the height overlay and the Height Limit HUD.
+- A teammate's health is only known while the server sends it, otherwise the HUD shows `?`.
+- Ender Chest amounts are from the last time you opened the chest.
+- Whether the shop accepts a middle click as a purchase is not confirmed. If clicks stop buying, turn off **Use Middle Click in Shop**.
+- Bed colors are worked out from the players and dyed blocks near each bed. A bed that can't be told apart keeps the vanilla look.
+- Upgrades bought before you joined or rejoined a match are not known.
 
-- Show Iron, Gold, Diamond, Emerald
-- Show Inventory, Ender Chest, Total
-- Works with Hypixel Ender Chest punching feature
+## Building
 
-#### Upgrades HUD
+With JDK 25 installed:
 
-- Show current diamond upgrades on screen
-- Show current bought traps on screen
-- Custom upgrade order
-- Keeps upgrades when rejoining the same game
-- Works with Lucky Blocks unlocks
+```sh
+./gradlew build
+```
 
-### Teammates
+This also runs the tests. The mod is written to `build/libs/chubws-<version>-1.8.9_ornithe.jar`; the `-sources` JAR next to it is not a mod. The first build takes several minutes because it sets up Minecraft. Override the version with `-Pmod_version=1.2.3`.
 
-#### Death Sound
+## Releasing
 
-- Teammate Death Sound
-- Teammate Death Sound Type (Hypixel Ding, Golem Hit, Blaze Hit, Anvil Land, Horse Death, Ghast Scream, Guardian Floop, Cat Meow, Dog Bark)
+Push a version tag. GitHub Actions builds the JAR with that version and attaches it to a new GitHub Release:
 
-### Location
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+```
 
-#### Block Notifier
+## Credits
 
-- Notify When Blocks Run Out
-- Block Number
-- Block Notify Sound
-
-#### Info HUDs
-
-- Height Limit: blocks left until the map's build height limit (optional limit Y and color by distance)
-- Map Name
-- Game Mode (Solo, Doubles, 3v3v3v3, 4v4v4v4, 4v4, Dreams modes and more)
-
-### Session
-
-#### Session Tracker HUD
-
-- Track your current game stats
-- Track your overall session stats
-- Show winstreak and win ratio
-- Show total games played in session
-- Show game time, session time and average time
-
-### Potion Effects
-
-#### Mining Fatigue
-
-- Notify Mining Fatigue
-- Disable Mining Fatigue Notification in SkyBlock
-
-### Restylers
-
-#### Height Overlay
-
-- Darken blocks on height limit
-- Set opacity of height overlay blocks darkening
-
-#### Colored Beds
-
-- Make beds a different color depending on the team they are on
-
-#### Hardcore Hearts
-
-- Show hardcore hearts after your bed is destroyed, as a reminder that you won't respawn
-
-#### Hide Armor
-
-- Hide Leather Armor
-
-## Special Thanks
+chubws is built on [HyBedWars](https://github.com/TomekoYT/HyBedWars) by [Tomeko](https://github.com/TomekoYT) and its contributors:
 
 - [Wyvest](https://github.com/Wyvest) - Block Notifier, Colored Beds, Mining Fatigue Notifier, Config descriptions improvements
 - [ooTruffle](https://github.com/ooTruffle) - Height Limit, Map Name, Game Mode and Upgrades HUDs
@@ -102,3 +77,7 @@ Minecraft mod for Hypixel adding BedWars QoL features like resource display, hei
 - [Sammi Deftu](https://github.com/Deftu) - OneConfig 1.9.0 migration
 - [Luna](https://github.com/lunaynx) - OneConfig mod toggle support
 - [kimoVoid](https://github.com/kimoVoid) - Session Tracker HUD
+
+## License
+
+[GPL-3.0](LICENSE), the same as HyBedWars.
